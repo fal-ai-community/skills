@@ -63,6 +63,19 @@ class Distribution(unittest.TestCase):
             with self.assertRaises(ValueError): packages.build(tmp, 'codex')
             self.assertEqual((Path(tmp) / 'keep').read_text(encoding='utf-8'), 'owned')
 
+    def test_hermes_catalog_package_matches_builder(self):
+        catalog_package = ROOT / 'distribution/hermes'
+        lock = json.loads((catalog_package / 'skills-source.lock.json').read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            packages.build(output, 'hermes', lock['commit'])
+            paths = {path.relative_to(output) for path in output.rglob('*') if path.is_file()}
+            self.assertEqual(paths, {path.relative_to(catalog_package)
+                                     for path in catalog_package.rglob('*') if path.is_file()})
+            for path in paths:
+                self.assertEqual((output / path).read_bytes(), (catalog_package / path).read_bytes(), str(path))
+        self.assertEqual(set(lock['entrypoints']), {'fal-media', *OUTCOMES})
+
     def test_install_all_in_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
             names = installer.install(tmp)

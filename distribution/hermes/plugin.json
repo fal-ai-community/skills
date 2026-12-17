@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fal-ai",
+  "version": "0.1.0",
+  "description": "Produce images, videos, audio and game assets with fal and focused creative workflows.",
+  "author": {
+    "name": "fal.ai",
+    "url": "https://fal.ai"
+  },
+  "homepage": "https://fal.ai",
+  "repository": "https://github.com/fal-ai-community/skills",
+  "license": "MIT",
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "fal": {
+          "trust": "untrusted"
+        }
+      }
+    }
+  }
+}

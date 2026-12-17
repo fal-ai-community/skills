@@ -25,6 +25,21 @@ for marketplace review. Users can connect the hosted MCP now with the
 [Cline setup guide](cline.md). ClawHub publication still requires publisher sign-in
 and ownership confirmation. The prepared ClawHub package is not published.
 
+## Hermes Plugin Catalog
+
+The Hermes catalog package uses the six-skill hybrid bundle in
+`distribution/hermes`. After a change to one of its source skills, regenerate
+the package from the canonical skills and copy the output into that directory.
+Record the full source commit in the generated lock file.
+
+```sh
+python3 scripts/build-packages.py --profile hermes --output /tmp/fal-hermes
+hermes plugins validate /tmp/fal-hermes --install-deps
+```
+
+The catalog entry in the Hermes repository pins the commit that contains the
+package. Update that pin in a separate catalog PR when the package changes.
+
 ## Build a review bundle
 
 Use Python 3.10+ and a checkout with a reviewed commit:

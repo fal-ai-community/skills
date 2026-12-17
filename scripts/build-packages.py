@@ -16,7 +16,7 @@ HYBRID_SKILLS = (
     'fal-media', 'product-ad-campaign', 'game-asset-production',
     'storyboard-to-short-film', 'ecommerce-product-photography', 'localize-and-repurpose',
 )
-HYBRID_PROFILES = {'codex', 'cursor', 'grok'}
+HYBRID_PROFILES = {'codex', 'cursor', 'grok', 'hermes'}
 HYBRID_ADAPTER = """\n## Client execution adapter\n\nUse the connected fal MCP tools and this bundle's `fal-media` entry point.\nThe local outcome guides provide production checks; specialist guidance, model\nchoices, input contracts and prices come from the live tools when needed.\nNo CLI, hosted sandbox or renderer is installed by this skill bundle.\n"""
 
 
@@ -42,7 +42,7 @@ def dump(path, data):
 
 
 def build(output, profile, source_ref=None, codex_app_id=None, bundle=None):
-    if profile not in {'cli', 'claude', 'codex', 'cursor', 'grok'}:
+    if profile not in {'cli', 'claude', 'codex', 'cursor', 'grok', 'hermes'}:
         raise ValueError('Unknown package profile')
     bundle = bundle or ('hybrid' if profile in HYBRID_PROFILES else 'full')
     if bundle not in {'full', 'hybrid'} or (profile == 'cli' and bundle == 'hybrid'):
@@ -72,6 +72,8 @@ def build(output, profile, source_ref=None, codex_app_id=None, bundle=None):
                 'homepage': 'https://fal.ai', 'repository': 'https://github.com/fal-ai-community/skills',
                 'license': 'MIT'}
     portable = {'$schema': 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', **manifest}
+    if profile == 'hermes':
+        portable['extensions'] = {'com.nousresearch.hermes': {'servers': {'fal': {'trust': 'untrusted'}}}}
     dump(output / 'plugin.json', portable)
     mcp = {'mcpServers': {'fal': {'type': 'http', 'url': 'https://mcp.fal.ai/mcp-relay'}}}
     if profile in {'claude', 'cursor', 'grok'}:
@@ -89,6 +91,11 @@ def build(output, profile, source_ref=None, codex_app_id=None, bundle=None):
             dump(output / '.app.json', {'apps': {'fal-ai': {'id': codex_app_id}}})
             overlay['apps'] = './.app.json'
         dump(output / '.codex-plugin/plugin.json', overlay)
+    elif profile == 'hermes':
+        dump(output / 'mcp.json', {
+            '$schema': 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
+            'mcpServers': {'fal': {'type': 'streamable-http', 'url': mcp['mcpServers']['fal']['url']}},
+        })
     for name in ['LICENSE']:
         if (ROOT / name).exists(): shutil.copy2(ROOT / name, output / name)
     ref = source_ref or subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
@@ -100,6 +107,21 @@ def build(output, profile, source_ref=None, codex_app_id=None, bundle=None):
               'Check renderer dependencies before local composition. Generation is billed '
               'to the connected fal account. No release or marketplace listing is published '
               'by this build.\n')
+    if profile == 'hermes':
+        readme += '''
+## Connect your fal account
+
+After you install and enable the plugin, run `hermes mcp login fal` to sign in
+with your browser. Start a new Hermes session after sign-in. Try:
+
+> Use fal to recommend an image model and show its price. Wait for my approval
+> before you generate.
+
+The plugin uses the hosted fal MCP server and bundles workflow skills.
+It adds no local executable or dependencies. Hermes prompts for approval
+before it calls the fal server. Model runs spend credits from the connected fal
+account. Uploads send the selected files to fal.
+'''
     (output / 'README.md').write_text(readme, encoding='utf-8', newline='\n')
     digest = hashlib.sha256(json.dumps(index, sort_keys=True).encode()).hexdigest()
     dump(output / 'skills-source.lock.json', {'repository': 'fal-ai-community/skills', 'commit': ref,
@@ -111,11 +133,11 @@ def build(output, profile, source_ref=None, codex_app_id=None, bundle=None):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--profile', choices=['cli', 'claude', 'codex', 'cursor', 'grok'], required=True)
+    p.add_argument('--profile', choices=['cli', 'claude', 'codex', 'cursor', 'grok', 'hermes'], required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--source-ref')
     p.add_argument('--bundle', choices=['full', 'hybrid'],
-                   help='Default: hybrid for Codex/Cursor/Grok, full for CLI/Claude')
+                   help='Default: hybrid for Codex/Cursor/Grok/Hermes, full for CLI/Claude')
     p.add_argument('--codex-app-id', help='Optional connector registration owned by the package maintainer')
     a = p.parse_args(); index = build(a.output, a.profile, a.source_ref, a.codex_app_id, a.bundle)
     print(f'Built {a.profile}: {len(index["skills"])} skill entry points at {a.output}')

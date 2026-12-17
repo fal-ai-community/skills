@@ -1,0 +1,16 @@
+{
+  "repository": "fal-ai-community/skills",
+  "commit": "e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f",
+  "profile": "hermes",
+  "bundle": "hybrid",
+  "entrypoints": [
+    "ecommerce-product-photography",
+    "fal-media",
+    "game-asset-production",
+    "localize-and-repurpose",
+    "product-ad-campaign",
+    "storyboard-to-short-film"
+  ],
+  "registry_sha256": "6168ecf0c4297695d1766effd036b61a180187ed24b1a27c7d76058661b83eb5",
+  "note": "Generated files: edit canonical repository, then rebuild. No releases are published."
+}
